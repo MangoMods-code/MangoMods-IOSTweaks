@@ -8,8 +8,11 @@ on:
         default: fallout-shelter
         required: true
       ipa_url:
-        description: "Direct URL to a DECRYPTED .ipa (blank = use secret IPA_URL)"
+        description: "Direct URL to a DECRYPTED .ipa (blank = use release ipa-<game>, then secret IPA_URL)"
         required: false
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -29,7 +32,13 @@ jobs:
         env:
           INPUT_URL: ${{ inputs.ipa_url }}
           SECRET_URL: ${{ secrets.IPA_URL }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ipa-${{ inputs.game }}
         run: |
+          if [ -z "$INPUT_URL" ] && gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.ipa' -O build/in.ipa
+            exit 0
+          fi
           URL="${INPUT_URL:-$SECRET_URL}"
           [ -n "$URL" ] || { echo "::error::No ipa_url input or IPA_URL secret"; exit 1; }
           echo "::add-mask::$URL"
