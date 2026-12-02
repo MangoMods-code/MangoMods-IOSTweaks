@@ -1,5 +1,7 @@
 # ios-game-mods
 
+**[⬇ Releases (modded IPAs)](https://github.com/MangoMods-code/MangoMods-IOSTweaks/releases)**
+
 Mod menus for single-player iOS games on a **non-jailbroken** device. GitHub
 Actions builds a menu dylib, injects it into a decrypted IPA, and uploads an
 unsigned modded IPA. You sign and install it yourself (Mango Signer, SideStore,
