@@ -1,0 +1,4 @@
+*.ipa
+build/
+out/
+.DS_Store

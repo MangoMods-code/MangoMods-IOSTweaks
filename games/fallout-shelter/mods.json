@@ -1,0 +1,14 @@
+{
+  "_help": "Each entry in 'mods' becomes a menu button. Fill class/method names from il2cpp_dump.txt. 'instance' = static getter returning the singleton (e.g. get_Instance), or use 'instanceField' for a static field. Omit both for static methods. arg types: int, long, float, double, bool. You can also drop an edited copy into the app's Documents as mods.json to override this without rebuilding.",
+  "_example": {
+    "section": "Resources",
+    "label": "+1000 caps",
+    "image": "Assembly-CSharp",
+    "namespace": "",
+    "class": "SomeResourceManager",
+    "instance": "get_Instance",
+    "method": "AddCaps",
+    "args": [{ "type": "int", "value": 1000 }]
+  },
+  "mods": []
+}

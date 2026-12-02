@@ -1,0 +1,49 @@
+name: Build modded IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      game:
+        description: "Folder under games/"
+        default: fallout-shelter
+        required: true
+      ipa_url:
+        description: "Direct URL to a DECRYPTED .ipa (blank = use secret IPA_URL)"
+        required: false
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build insert_dylib
+        run: |
+          git clone --depth 1 https://github.com/Tyilo/insert_dylib.git /tmp/insert_dylib
+          clang -O2 -o /usr/local/bin/insert_dylib /tmp/insert_dylib/insert_dylib/main.c
+
+      - name: Build ModMenu.dylib
+        run: bash scripts/build_dylib.sh "games/${{ inputs.game }}" build
+
+      - name: Download IPA
+        env:
+          INPUT_URL: ${{ inputs.ipa_url }}
+          SECRET_URL: ${{ secrets.IPA_URL }}
+        run: |
+          URL="${INPUT_URL:-$SECRET_URL}"
+          [ -n "$URL" ] || { echo "::error::No ipa_url input or IPA_URL secret"; exit 1; }
+          echo "::add-mask::$URL"
+          curl -fsSL -o build/in.ipa "$URL"
+
+      - name: Inject
+        run: |
+          bash scripts/inject.sh build/in.ipa build/ModMenu.dylib \
+            "out/${{ inputs.game }}-modded.ipa" "games/${{ inputs.game }}/mods.json"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.game }}-modded
+          path: |
+            out/*.ipa
+            build/ModMenu.dylib
+          retention-days: 7
