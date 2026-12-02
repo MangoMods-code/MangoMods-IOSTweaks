@@ -12,7 +12,7 @@ xcrun -sdk iphoneos clang++ \
   -arch arm64 -miphoneos-version-min=15.0 \
   -dynamiclib -std=c++17 -fobjc-arc -O2 \
   -Icore \
-  -framework UIKit -framework Foundation \
+  -framework UIKit -framework Foundation -framework CoreGraphics \
   -install_name @executable_path/Frameworks/ModMenu.dylib \
   core/*.mm "${GAME_SRCS[@]}" \
   -o "$OUT/ModMenu.dylib"
