@@ -1,15 +1,16 @@
-name: Build modded IPA
+name: Build ModMenu dylib
 
+# Public build: only our own code. The modded IPA is built in the private
+# MangoMods-IPAs repo, which checks out this repo and injects the dylib.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       game:
         description: "Folder under games/"
         default: fallout-shelter
         required: true
-      ipa_url:
-        description: "Direct URL to a DECRYPTED .ipa (blank = use release ipa-<game>, then secret IPA_URL)"
-        required: false
 
 permissions:
   contents: write
@@ -17,52 +18,31 @@ permissions:
 jobs:
   build:
     runs-on: macos-15
+    env:
+      GAME: ${{ inputs.game || 'fallout-shelter' }}
     steps:
       - uses: actions/checkout@v5
 
-      - name: Build insert_dylib
-        run: |
-          git clone --depth 1 https://github.com/Tyilo/insert_dylib.git /tmp/insert_dylib
-          clang -O2 -o /usr/local/bin/insert_dylib /tmp/insert_dylib/insert_dylib/main.c
-
       - name: Build ModMenu.dylib
-        run: bash scripts/build_dylib.sh "games/${{ inputs.game }}" build
+        run: bash scripts/build_dylib.sh "games/$GAME" build
 
-      - name: Download IPA
-        env:
-          INPUT_URL: ${{ inputs.ipa_url }}
-          SECRET_URL: ${{ secrets.IPA_URL }}
-          GH_TOKEN: ${{ github.token }}
-          TAG: ipa-${{ inputs.game }}
+      - name: Package
         run: |
-          if [ -z "$INPUT_URL" ] && gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.ipa' -O build/in.ipa
-            exit 0
-          fi
-          URL="${INPUT_URL:-$SECRET_URL}"
-          [ -n "$URL" ] || { echo "::error::No ipa_url input or IPA_URL secret"; exit 1; }
-          echo "::add-mask::$URL"
-          curl -fsSL -o build/in.ipa "$URL"
-
-      - name: Inject
-        run: |
-          bash scripts/inject.sh build/in.ipa build/ModMenu.dylib \
-            "out/${{ inputs.game }}-modded.ipa" "games/${{ inputs.game }}/mods.json"
+          mkdir -p out
+          cp build/ModMenu.dylib "out/ModMenu-$GAME.dylib"
+          cp "games/$GAME/mods.json" "out/mods-$GAME.json"
 
       - uses: actions/upload-artifact@v5
         with:
-          name: ${{ inputs.game }}-modded
-          path: |
-            out/*.ipa
-            build/ModMenu.dylib
-          retention-days: 7
+          name: ModMenu-${{ env.GAME }}
+          path: out/*
 
       - name: Publish to release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.game }}-latest
         run: |
+          TAG="$GAME-latest"
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
-            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "${{ inputs.game }} (latest modded build)" \
-              --notes "Unsigned. Sign with Mango Signer before installing."
-          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber out/*.ipa
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "$GAME mod menu (latest)" \
+              --notes "Inject ModMenu-$GAME.dylib into your own decrypted IPA (Sideloadly / Feather / ESign / scripts/inject.sh), then sign and install."
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber out/*

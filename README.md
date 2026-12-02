@@ -1,6 +1,10 @@
 # ios-game-mods
 
-**[⬇ Releases (modded IPAs)](https://github.com/MangoMods-code/MangoMods-IOSTweaks/releases)**
+**[⬇ Releases (ModMenu dylibs)](https://github.com/MangoMods-code/MangoMods-IOSTweaks/releases)**
+
+Releases contain only the mod menu (`ModMenu-<game>.dylib` + `mods-<game>.json`),
+never game IPAs. Inject the dylib into **your own decrypted IPA** with Sideloadly,
+Feather, ESign, or `scripts/inject.sh` (macOS), then sign and install.
 
 Mod menus for single-player iOS games on a **non-jailbroken** device. GitHub
 Actions builds a menu dylib, injects it into a decrypted IPA, and uploads an
@@ -15,11 +19,10 @@ decrypted .ipa ──insert_dylib + Info.plist tweaks──▶ <game>-modded.ipa
                                                    └─▶ sign ─▶ install
 ```
 
-Run it: **Actions → Build modded IPA → Run workflow**, then pick the game folder
-and give it an IPA URL (or set the `IPA_URL` repo secret).
-
-**Keep this repo private and never commit IPAs.** The workflow downloads the IPA
-at build time, and `.gitignore` blocks `*.ipa`.
+Every push to `main` builds the dylib and updates the `<game>-latest` release.
+Building a full modded IPA happens in a separate **private** repo that checks out
+this one, so no game files ever touch this public repo. Never commit IPAs
+(`.gitignore` blocks `*.ipa`).
 
 ## What's in the menu
 
