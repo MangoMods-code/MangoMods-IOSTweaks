@@ -2,6 +2,9 @@
 #import "Il2Cpp.h"
 #import "Menu.h"
 #include <vector>
+#include <fcntl.h>
+#include <unistd.h>
+#include <cstdio>
 
 #pragma mark - Generic Unity mods
 
@@ -103,7 +106,27 @@ static void Boot(int attempt) {
   MMInstall();
 }
 
+// Mirror stdout/stderr (NSLog, Unity Debug.Log, SDK logs) into Documents/console.log
+// so launch problems can be diagnosed without a Mac. Truncated on every launch.
+static void CaptureConsole(void) {
+  NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+  NSString *path = [docs stringByAppendingPathComponent:@"console.log"];
+  int fd = open(path.fileSystemRepresentation, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+  if (fd < 0) return;
+  dup2(fd, STDOUT_FILENO);
+  dup2(fd, STDERR_FILENO);
+  close(fd);
+  setvbuf(stdout, nullptr, _IOLBF, 0);
+  setvbuf(stderr, nullptr, _IONBF, 0);
+  NSDictionary *info = NSBundle.mainBundle.infoDictionary;
+  fprintf(stderr, "=== ModMenu console capture: %s %s (%s) iOS %s, %s ===\n",
+          [info[@"CFBundleIdentifier"] UTF8String], [info[@"CFBundleShortVersionString"] UTF8String],
+          [info[@"CFBundleVersion"] UTF8String], UIDevice.currentDevice.systemVersion.UTF8String,
+          NSDate.date.description.UTF8String);
+}
+
 __attribute__((constructor)) static void ModMenuInit(void) {
+  CaptureConsole();
   __block id token = [NSNotificationCenter.defaultCenter
       addObserverForName:UIApplicationDidBecomeActiveNotification
                   object:nil
